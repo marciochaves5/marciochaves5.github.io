@@ -4,7 +4,7 @@
 export const atualizadoEm = '17/12/2026';
 
 export const perfil = {
-  nome: 'Márcio',
+  nome: 'Márcio Chaves',
   cidade: 'Aracaju, SE',
   github: 'marciochaves5',
   foto: '/eu.webp',
