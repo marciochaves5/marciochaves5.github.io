@@ -42,9 +42,7 @@ const gh = await atividadeGitHub(perfil.github);
       <section class="card grafico">
         <input type="checkbox" id="ver-inv" class="sr" checked />
         <div>
-          {conhecidos.length || temInv
-            ? <><strong class="grande">{brl(total)}</strong> <span class="mudo">em 2027</span></>
-            : <><strong class="grande">Faturamento</strong> <span class="mudo">2027</span></>}
+          <strong class="grande">{brl(total)}</strong> <span class="mudo">em 12 meses</span>
           {temInv && <span class="so-inv mudo"> · {brl(totalInv)} investidos · lucro de {brl(total - totalInv)}</span>}
         </div>
 
