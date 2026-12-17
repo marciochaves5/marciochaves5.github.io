@@ -13,7 +13,7 @@ const gh = await atividadeGitHub(perfil.github);
 <Base titulo={perfil.nome} descricao={perfil.bio} aba="inicio">
   <div class="pagina">
     <aside class="lado">
-      <div class="avatar" aria-hidden="true">{perfil.nome[0]}</div>
+      <img class="avatar" src={perfil.foto} alt={`Foto de ${perfil.nome}`} width="84" height="84" />
       <h1>{perfil.nome}</h1>
       <p>{perfil.bio}</p>
       <p><b>{startups.length}</b> startups, <b>{startups.filter((s) => s.ativa).length}</b> ativa. Tudo solo, sem investidor.</p>
@@ -91,8 +91,8 @@ const gh = await atividadeGitHub(perfil.github);
   .lado { position: sticky; top: 24px; align-self: start; }
   .lado p { color: #C9C9CE; margin: 12px 0; }
   .avatar {
-    width: 84px; height: 84px; border-radius: 50%; background: var(--luz); color: #0A0F1F;
-    display: grid; place-items: center; font-weight: 700; font-size: 38px; margin-bottom: 18px;
+    width: 84px; height: 84px; border-radius: 50%; object-fit: cover; display: block; margin-bottom: 18px;
+    box-shadow: 0 0 0 3px var(--fundo), 0 0 0 5px var(--luz);
   }
   h1 { font-size: 32px; font-weight: 700; }
   .links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }

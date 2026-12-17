@@ -15,7 +15,7 @@ const { titulo, descricao, aba } = Astro.props;
 </head>
 <body>
   <header class="topo">
-    <a href="/" class="marca"><span class="mini">{perfil.nome[0]}</span>{perfil.nome}</a>
+    <a href="/" class="marca"><img class="mini" src={perfil.foto} alt="" width="30" height="30" />{perfil.nome}</a>
     <nav>
       <a href="/" class={aba === 'inicio' ? 'ativo' : ''}>Início</a>
       <a href="/treinos" class={aba === 'treinos' ? 'ativo' : ''}>Treinos</a>
@@ -49,7 +49,7 @@ const { titulo, descricao, aba } = Astro.props;
   }
   .topo a { color: var(--texto); text-decoration: none; }
   .marca { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-  .mini { width: 30px; height: 30px; border-radius: 50%; background: var(--luz); color: #0A0F1F; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .mini { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
   .topo nav { display: flex; gap: 18px; }
   .topo nav a { color: var(--mudo); font-weight: 500; }
   .topo nav a.ativo, .topo nav a:hover { color: var(--texto); }

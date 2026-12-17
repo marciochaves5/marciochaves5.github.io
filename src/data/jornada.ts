@@ -7,6 +7,7 @@ export const perfil = {
   nome: 'Márcio',
   cidade: 'Aracaju, SE',
   github: 'marciochaves5',
+  foto: '/eu.webp',
   bio: 'Construo coisas e mostro os números, inclusive os zeros.',
   // TODO: adicionar WhatsApp, Instagram ou X, se quiser.
   links: [
