@@ -1,7 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
-import { atualizadoEm, perfil, faturamento, startups } from '../data/jornada';
+import { perfil, startups } from '../data/jornada';
 import { atividadeGitHub } from '../lib/github';
+import { faturamentoNotion, estudosNotion } from '../lib/notion';
+
+const faturamento = await faturamentoNotion();
+const estudos = await estudosNotion('2027');
+const horas = (min: number) => {
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  return h ? (m ? `${h}h ${m}min` : `${h}h`) : `${m} min`;
+};
+const atualizadoEm = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
 
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 const conhecidos = faturamento.filter((m) => m.valor !== null);
@@ -97,6 +106,12 @@ const gh = await atividadeGitHub(perfil.github);
         })}
       </section>
 
+      <div class="titulo"><h2>Estudos</h2><span class="mudo">somado em 2027</span></div>
+      <section class="grade">
+        <div class="card estudo"><span class="mudo">Inglês</span><strong class="grande">{horas(estudos?.ingles ?? 0)}</strong></div>
+        <div class="card estudo"><span class="mudo">Leitura</span><strong class="grande">{horas(estudos?.leitura ?? 0)}</strong></div>
+      </section>
+
       {gh && (
         <>
           <div class="titulo">
@@ -170,6 +185,7 @@ const gh = await atividadeGitHub(perfil.github);
   .titulo a { font-size: 13px; text-decoration: none; }
   .titulo a:hover { color: var(--texto); }
 
+  .estudo { display: flex; flex-direction: column; gap: 6px; }
   .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .startup { display: flex; flex-direction: column; gap: 10px; color: var(--texto); text-decoration: none; transition: border-color .15s; }
   a.startup:hover { border-color: var(--luz); }

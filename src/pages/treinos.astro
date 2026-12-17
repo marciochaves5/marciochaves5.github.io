@@ -1,6 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import { perfil, treinos, treinoInicio, metaTreinosSemana } from '../data/jornada';
+import { perfil, treinoInicio, metaTreinosSemana } from '../data/jornada';
+import { treinosNotion } from '../lib/notion';
+
+const treinos = await treinosNotion();
 
 // 'AAAA-MM-DD' = treino normal (nível 3). 'AAAA-MM-DD:1' a ':4' = leve a pesado.
 const nivelDo = new Map(treinos.map((t) => { const [d, n] = t.split(':'); return [d, n ? Number(n) : 3]; }));

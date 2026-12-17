@@ -1,7 +1,7 @@
 // Tudo o que aparece na página sai daqui. Para atualizar, edite só este arquivo.
 // Regra: só número real. Se não sabe, deixe null (aparece vazio).
 
-export const atualizadoEm = '17/12/2026';
+// (a data de atualização agora vem do horário do build)
 
 export const perfil = {
   nome: 'Márcio Chaves',

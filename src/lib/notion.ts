@@ -1,0 +1,81 @@
+// Lê treinos, estudos e faturamento das tabelas do Notion na hora do build.
+// A chave fica no segredo NOTION_TOKEN do GitHub (nunca no código).
+// Sem a chave, ou se o Notion falhar, a página usa os dados de src/data/jornada.ts.
+import { faturamento as fatLocal, treinos as treinosLocal } from '../data/jornada';
+
+const bases = {
+  treinos: '439ff64d9fc48195aec3cd3a578757a4',
+  estudos: '439ff64d9fc48189a127f42319bd03c9',
+  faturamento: '439ff64d9fc481568807e1bd398356fb',
+};
+
+const token = process.env.NOTION_TOKEN;
+
+async function linhas(id: string): Promise<any[] | null> {
+  if (!token) return null;
+  const todas: any[] = [];
+  let cursor: string | undefined;
+  try {
+    do {
+      const r = await fetch(`https://api.notion.com/v1/databases/${id}/query`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Notion-Version': '2022-06-28', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ page_size: 100, start_cursor: cursor }),
+      });
+      if (!r.ok) { console.warn(`Notion ${id}: HTTP ${r.status}`); return null; }
+      const j = await r.json();
+      todas.push(...j.results);
+      cursor = j.has_more ? j.next_cursor : undefined;
+    } while (cursor);
+    return todas;
+  } catch (e) {
+    console.warn('Notion indisponível:', e);
+    return null;
+  }
+}
+
+const data = (p: any) => p?.date?.start?.slice(0, 10) as string | undefined;
+const num = (p: any) => (typeof p?.number === 'number' ? p.number : null);
+
+const niveis: Record<string, number> = { Leve: 1, 'Médio': 2, Forte: 3, Pesado: 4 };
+
+/** Treinos no formato 'AAAA-MM-DD:nivel'. */
+export async function treinosNotion(): Promise<string[]> {
+  const rs = await linhas(bases.treinos);
+  if (!rs) return treinosLocal;
+  const porDia = new Map<string, number>();
+  for (const r of rs) {
+    const d = data(r.properties.Data);
+    if (!d) continue;
+    const n = niveis[r.properties.Intensidade?.select?.name] ?? 3;
+    porDia.set(d, Math.max(n, porDia.get(d) ?? 0));
+  }
+  return [...porDia].sort().map(([d, n]) => `${d}:${n}`);
+}
+
+/** Minutos de inglês e de leitura somados no ano. */
+export async function estudosNotion(ano: string): Promise<{ ingles: number; leitura: number } | null> {
+  const rs = await linhas(bases.estudos);
+  if (!rs) return null;
+  let ingles = 0, leitura = 0;
+  for (const r of rs) {
+    if (!data(r.properties.Data)?.startsWith(ano)) continue;
+    ingles += num(r.properties['Inglês (min)']) ?? 0;
+    leitura += num(r.properties['Leitura (min)']) ?? 0;
+  }
+  return { ingles, leitura };
+}
+
+/** Faturamento e investimento por mês (Jan a Dez). */
+export async function faturamentoNotion(): Promise<typeof fatLocal> {
+  const rs = await linhas(bases.faturamento);
+  if (!rs) return fatLocal;
+  const meses = fatLocal.map((m) => ({ ...m, valor: null as number | null, investimento: null as number | null }));
+  for (const r of rs) {
+    const i = num(r.properties['Nº']);
+    if (!i || i < 1 || i > 12) continue;
+    meses[i - 1].valor = num(r.properties.Faturamento);
+    meses[i - 1].investimento = num(r.properties.Investimento);
+  }
+  return meses;
+}
