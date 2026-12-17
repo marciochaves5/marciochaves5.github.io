@@ -1,0 +1,135 @@
+---
+import Base from '../layouts/Base.astro';
+import { perfil, treinos, treinoInicio, metaTreinosSemana } from '../data/jornada';
+
+// 'AAAA-MM-DD' = treino normal (nível 3). 'AAAA-MM-DD:1' a ':4' = leve a pesado.
+const nivelDo = new Map(treinos.map((t) => { const [d, n] = t.split(':'); return [d, n ? Number(n) : 3]; }));
+const datas = [...nivelDo.keys()];
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const hoje = new Date();
+hoje.setUTCHours(12, 0, 0, 0);
+
+// semana atual (domingo a sábado)
+const domingo = new Date(hoje);
+domingo.setUTCDate(hoje.getUTCDate() - hoje.getUTCDay());
+const naSemana = datas.filter((t) => t >= iso(domingo) && t <= iso(hoje)).length;
+
+// mês atual
+const mesAtual = iso(hoje).slice(0, 7);
+const noMes = datas.filter((t) => t.startsWith(mesAtual)).length;
+
+// semanas seguidas batendo a meta (sem contar a semana em andamento)
+let seguidas = 0;
+const fimSemana = new Date(domingo);
+for (;;) {
+  const ini = new Date(fimSemana);
+  ini.setUTCDate(fimSemana.getUTCDate() - 7);
+  if (iso(ini) < treinoInicio) break;
+  const n = datas.filter((t) => t >= iso(ini) && t < iso(fimSemana)).length;
+  if (n < metaTreinosSemana) break;
+  seguidas++;
+  fimSemana.setUTCDate(fimSemana.getUTCDate() - 7);
+}
+
+const aneis = [
+  { valor: `${naSemana}/${metaTreinosSemana}`, legenda: 'Esta semana', pct: Math.min(1, naSemana / metaTreinosSemana) },
+  { valor: String(noMes), legenda: 'Este mês', pct: Math.min(1, noMes / (metaTreinosSemana * 4)) },
+  { valor: String(seguidas), legenda: 'Semanas na meta', pct: Math.min(1, seguidas / 12) },
+];
+
+// quadro do ano: 53 semanas que esticam para caber na largura
+const ano = treinoInicio.slice(0, 4);
+const inicio = new Date(treinoInicio + 'T12:00:00Z');
+const primeiroDomingo = new Date(inicio);
+primeiroDomingo.setUTCDate(inicio.getUTCDate() - inicio.getUTCDay());
+const NOMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const celulas: { data: string; col: number; lin: number; fora: boolean; nivel: number }[] = [];
+const meses: { nome: string; col: number }[] = [];
+for (let s = 0; s < 53; s++) {
+  for (let d = 0; d < 7; d++) {
+    const dia = new Date(primeiroDomingo);
+    dia.setUTCDate(primeiroDomingo.getUTCDate() + s * 7 + d);
+    const data = iso(dia);
+    const fora = data.slice(0, 4) !== ano;
+    if (!fora && dia.getUTCDate() === 1) meses.push({ nome: NOMES[dia.getUTCMonth()], col: s + 2 });
+    celulas.push({ data, col: s + 2, lin: d + 2, fora, nivel: nivelDo.get(data) ?? 0 });
+  }
+}
+
+const dataHoje = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const R = 52, C = 2 * Math.PI * R;
+---
+<Base titulo={`Treinos de ${perfil.nome}`} descricao="Quantas vezes eu treino por semana, sem relógio, registrado à mão." aba="treinos">
+  <main class="treinos">
+    <p class="data">{dataHoje}</p>
+
+    <section class="aneis">
+      {aneis.map((a) => (
+        <div class="anel">
+          <svg viewBox="0 0 120 120" width="140" height="140" aria-hidden="true">
+            <circle cx="60" cy="60" r={R} class="trilho" />
+            <circle cx="60" cy="60" r={R} class="progresso" opacity={a.pct > 0 ? 1 : 0}
+              stroke-dasharray={`${C * a.pct} ${C}`} transform="rotate(-90 60 60)" />
+          </svg>
+          <strong>{a.valor}</strong>
+          <span>{a.legenda}</span>
+        </div>
+      ))}
+    </section>
+
+    <p class="resumo">
+      Desde janeiro de 2027: <b>{datas.length}</b> {datas.length === 1 ? 'treino' : 'treinos'}. Meta de <b>{metaTreinosSemana}</b> por semana. Sem relógio: anoto à mão cada dia que treino.
+    </p>
+
+    <section class="card todo-dia">
+      <h2>Todo dia</h2>
+      <div class="heat">
+        {meses.map((m) => <span class="mes" style={`grid-column:${m.col};grid-row:1`}>{m.nome}</span>)}
+        <span class="dsem" style="grid-column:1;grid-row:3">Seg</span>
+        <span class="dsem" style="grid-column:1;grid-row:5">Qua</span>
+        <span class="dsem" style="grid-column:1;grid-row:7">Sex</span>
+        {celulas.map((c) => (
+          <span class={`q n${c.nivel} ${c.fora ? 'fora' : ''}`} style={`grid-column:${c.col};grid-row:${c.lin}`}
+            title={c.fora ? undefined : c.data.split('-').reverse().join('/')}></span>
+        ))}
+      </div>
+      <div class="escala">
+        <span>Descanso</span>
+        {[0, 1, 2, 3, 4].map((n) => <span class={`q n${n}`}></span>)}
+        <span>Pesado</span>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .treinos { max-width: 980px; margin: 0 auto; padding: 24px 24px 48px; }
+  .data { text-align: center; text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; color: var(--mudo); margin: 16px 0 24px; }
+  .aneis { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; }
+  .anel { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .anel strong { position: absolute; top: 70px; transform: translateY(-50%); font-size: 26px; font-weight: 600; }
+  .anel span { color: #C9C9CE; }
+  .trilho { fill: none; stroke: #26262B; stroke-width: 10; }
+  .progresso { fill: none; stroke: #4BA8F0; stroke-width: 10; stroke-linecap: round; }
+  .resumo { text-align: center; color: #C9C9CE; max-width: 520px; margin: 32px auto 0; }
+  .todo-dia { margin-top: 40px; padding: 22px; }
+  .todo-dia h2 { font-size: 18px; font-weight: 600; margin-bottom: 18px; }
+  .heat { display: grid; grid-template-columns: 30px repeat(53, minmax(0, 1fr)); gap: 3px; align-items: center; }
+  .mes, .dsem { font-size: 12px; color: var(--mudo); white-space: nowrap; }
+  .mes { padding-bottom: 6px; }
+  .q { aspect-ratio: 1; border-radius: 3px; background: #1C2633; display: block; }
+  .q.fora { visibility: hidden; }
+  .q.n1 { background: #24405F; }
+  .q.n2 { background: #2D5F8F; }
+  .q.n3 { background: #3680C4; }
+  .q.n4 { background: #4BA8F0; }
+  .escala { display: flex; justify-content: flex-end; align-items: center; gap: 5px; margin-top: 14px; font-size: 13px; color: #C9C9CE; }
+  .escala .q { width: 13px; }
+  .escala span:first-child { margin-right: 4px; }
+  .escala span:last-child { margin-left: 4px; }
+  @media (max-width: 600px) {
+    .heat { grid-template-columns: 22px repeat(53, minmax(0, 1fr)); gap: 2px; }
+    .q { border-radius: 2px; }
+    .mes, .dsem { font-size: 9px; }
+  }
+</style>
