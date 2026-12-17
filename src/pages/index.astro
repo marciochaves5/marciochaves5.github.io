@@ -4,9 +4,25 @@ import { atualizadoEm, perfil, faturamento, startups } from '../data/jornada';
 import { atividadeGitHub } from '../lib/github';
 
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
-const conhecidos = faturamento.filter((m) => m.valor !== null) as { mes: string; valor: number }[];
-const total = conhecidos.reduce((s, m) => s + m.valor, 0);
-const maior = Math.max(1, ...conhecidos.map((m) => m.valor));
+const conhecidos = faturamento.filter((m) => m.valor !== null);
+const total = conhecidos.reduce((s, m) => s + (m.valor ?? 0), 0);
+const totalInv = faturamento.reduce((s, m) => s + (m.investimento ?? 0), 0);
+const temInv = totalInv > 0;
+
+// arredonda para um número "bonito" (1, 2, 2.5, 5 x 10^n), como os eixos de gráfico
+const bonito = (v: number) => {
+  if (v <= 0) return 0;
+  const p = 10 ** Math.floor(Math.log10(v));
+  return [1, 2, 2.5, 5, 10].map((f) => f * p).find((n) => n >= v)!;
+};
+const topo = bonito(Math.max(...faturamento.map((m) => m.valor ?? 0)));
+const fundo = bonito(Math.max(...faturamento.map((m) => m.investimento ?? 0)));
+const neg = topo + fundo > 0 ? fundo / (topo + fundo) : 0;
+const curto = (v: number) => v >= 1000 ? `R$${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}k` : `R$${v}`;
+
+// mês em andamento aparece em cinza
+const agora = new Date();
+const mesAtual = agora.getFullYear() === 2027 ? agora.getMonth() : -1;
 
 const gh = await atividadeGitHub(perfil.github);
 ---
@@ -23,22 +39,44 @@ const gh = await atividadeGitHub(perfil.github);
     </aside>
 
     <main>
-      <section class="card">
+      <section class="card grafico">
+        <input type="checkbox" id="ver-inv" class="sr" checked />
         <div>
-          {conhecidos.length
+          {conhecidos.length || temInv
             ? <><strong class="grande">{brl(total)}</strong> <span class="mudo">em 2027</span></>
             : <><strong class="grande">Faturamento</strong> <span class="mudo">2027</span></>}
+          {temInv && <span class="so-inv mudo"> · {brl(totalInv)} investidos · lucro de {brl(total - totalInv)}</span>}
         </div>
-        <div class="barras">
-          {faturamento.map((m) => (
-            <div class="coluna">
-              {m.valor !== null && <span class="valor">{brl(m.valor)}</span>}
-              {m.valor !== null
-                ? <div class="pilar" style={`height:${Math.max(3, (m.valor / maior) * 100)}%`}></div>
-                : <div class="pilar vazio"></div>}
-              <span class="legenda">{m.mes}</span>
+
+        <div class="plot" style={`--neg:${neg}`}>
+          {topo > 0 && <>
+            <span class="grade-linha" style="top:0"><em>{curto(topo)}</em></span>
+            <span class="grade-linha" style="top:calc((1 - var(--neg)) * 50%)"><em>{curto(topo / 2)}</em></span>
+          </>}
+          <span class="grade-linha zero" style="top:calc((1 - var(--neg)) * 100%)"><em>R$0</em></span>
+          {fundo > 0 && <span class="grade-linha so-inv" style="top:100%"><em>−{curto(fundo)}</em></span>}
+
+          {faturamento.map((m, i) => (
+            <div class={`coluna ${i === mesAtual ? 'parcial' : ''}`}>
+              <div class="pos">
+                {m.valor !== null && m.valor > 0 && (
+                  <div class="pilar" style={`height:${(m.valor / topo) * 100}%`} title={`${m.mes}: ${brl(m.valor)} de faturamento`}></div>
+                )}
+              </div>
+              <div class="neg so-inv">
+                {m.investimento !== null && m.investimento > 0 && (
+                  <div class="pilar invest" style={`height:${(m.investimento / fundo) * 100}%`} title={`${m.mes}: ${brl(m.investimento)} investidos`}></div>
+                )}
+              </div>
             </div>
           ))}
+        </div>
+        <div class="meses">{faturamento.map((m) => <span>{m.mes}</span>)}</div>
+
+        <div class="rodape-grafico">
+          <span class="chave"><i class="cor fat"></i>Faturamento</span>
+          <span class="chave"><i class="cor inv"></i>Investimentos</span>
+          <label for="ver-inv" class="alternar"><span class="caixa"></span>Mostrar investimentos</label>
         </div>
       </section>
 
@@ -102,12 +140,34 @@ const gh = await atividadeGitHub(perfil.github);
   .cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .grande { font-size: 22px; }
 
-  .barras { display: flex; gap: 8px; align-items: flex-end; height: 200px; margin-top: 20px; }
-  .coluna { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; }
-  .pilar { width: 100%; max-width: 44px; background: #fff; border-radius: 5px 5px 2px 2px; }
-  .pilar.vazio { height: 3px; background: transparent; border-top: 2px dashed #3A3A40; border-radius: 0; }
-  .valor { font-size: 11px; font-weight: 600; white-space: nowrap; }
-  .legenda { color: var(--mudo); font-size: 12px; }
+  .plot { position: relative; height: 200px; margin: 24px 0 0 52px; display: flex; gap: 10px; }
+  .coluna { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; position: relative; z-index: 1; }
+  .pos { flex: calc(1 - var(--neg)) 1 0; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-height: 0; }
+  .neg { flex: var(--neg) 1 0; width: 100%; display: flex; flex-direction: column; align-items: center; min-height: 0; }
+  .pilar { width: 100%; max-width: 48px; background: #FAFAFA; border-radius: 4px 4px 0 0; }
+  .pilar.invest { border-radius: 0 0 4px 4px; background: repeating-linear-gradient(135deg, #9A9AA0 0 1.5px, transparent 1.5px 6px); }
+  .parcial .pilar:not(.invest) { background: #55555B; }
+  .grade-linha { position: absolute; left: 0; right: 0; border-top: 1px dashed #2E2E33; }
+  .grade-linha.zero { border-top: 1px solid #3A3A40; }
+  .grade-linha em { position: absolute; right: calc(100% + 8px); top: -8px; font-style: normal; font-size: 11px; color: var(--mudo); white-space: nowrap; }
+  .meses { display: flex; gap: 10px; margin: 10px 0 0 52px; }
+  .meses span { flex: 1; text-align: center; color: var(--mudo); font-size: 12px; }
+
+  /* mostrar/esconder investimentos sem JavaScript */
+  .sr { position: absolute; opacity: 0; pointer-events: none; }
+  .grafico { position: relative; }
+  .grafico:has(.sr:not(:checked)) .so-inv { display: none; }
+  .grafico:has(.sr:not(:checked)) .plot { --neg: 0 !important; }
+  .rodape-grafico { display: flex; align-items: center; gap: 16px; margin-top: 18px; font-size: 13px; color: #C9C9CE; flex-wrap: wrap; }
+  .chave { display: inline-flex; align-items: center; gap: 6px; }
+  .cor { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .cor.fat { background: #fff; }
+  .cor.inv { background: repeating-linear-gradient(135deg, #9A9AA0 0 1.5px, transparent 1.5px 3.5px); }
+  .alternar { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .caixa { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid #5A5A60; display: grid; place-items: center; }
+  .grafico:has(.sr:checked) .caixa { background: var(--texto); border-color: var(--texto); }
+  .grafico:has(.sr:checked) .caixa::after { content: '✓'; color: var(--fundo); font-size: 11px; font-weight: 700; }
+  .grafico:has(.sr:focus-visible) .alternar { outline: 2px solid var(--luz); outline-offset: 3px; border-radius: 4px; }
 
   .titulo a { font-size: 13px; text-decoration: none; }
   .titulo a:hover { color: var(--texto); }
@@ -132,7 +192,8 @@ const gh = await atividadeGitHub(perfil.github);
     .pagina { grid-template-columns: 1fr; gap: 32px; padding: 16px 18px 28px; }
     .lado { position: static; }
     .grade { grid-template-columns: 1fr; }
-    .barras { height: 160px; gap: 4px; }
-    .legenda { font-size: 10px; }
+    .plot { height: 160px; gap: 4px; margin-left: 44px; }
+    .meses { gap: 4px; margin-left: 44px; }
+    .meses span { font-size: 10px; }
   }
 </style>

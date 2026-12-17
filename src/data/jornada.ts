@@ -15,21 +15,22 @@ export const perfil = {
   ],
 };
 
-// Quanto você faturou em cada mês, em reais. null = ainda não aconteceu ou não sei.
-// Ano de 2027, de janeiro a dezembro.
-export const faturamento: { mes: string; valor: number | null }[] = [
-  { mes: 'Jan', valor: null },
-  { mes: 'Fev', valor: null },
-  { mes: 'Mar', valor: null },
-  { mes: 'Abr', valor: null },
-  { mes: 'Mai', valor: null },
-  { mes: 'Jun', valor: null },
-  { mes: 'Jul', valor: null },
-  { mes: 'Ago', valor: null },
-  { mes: 'Set', valor: null },
-  { mes: 'Out', valor: null },
-  { mes: 'Nov', valor: null },
-  { mes: 'Dez', valor: null },
+// Cada mês de 2027, em reais. null = ainda não aconteceu ou não sei.
+// valor: quanto entrou (faturamento). investimento: quanto você gastou para crescer
+// (tráfego pago, ferramentas, domínio...). Investimento aparece como barra para baixo.
+export const faturamento: { mes: string; valor: number | null; investimento: number | null }[] = [
+  { mes: 'Jan', valor: null, investimento: null },
+  { mes: 'Fev', valor: null, investimento: null },
+  { mes: 'Mar', valor: null, investimento: null },
+  { mes: 'Abr', valor: null, investimento: null },
+  { mes: 'Mai', valor: null, investimento: null },
+  { mes: 'Jun', valor: null, investimento: null },
+  { mes: 'Jul', valor: null, investimento: null },
+  { mes: 'Ago', valor: null, investimento: null },
+  { mes: 'Set', valor: null, investimento: null },
+  { mes: 'Out', valor: null, investimento: null },
+  { mes: 'Nov', valor: null, investimento: null },
+  { mes: 'Dez', valor: null, investimento: null },
 ];
 
 export const startups: {
