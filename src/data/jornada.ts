@@ -63,8 +63,8 @@ export const startups: {
   },
 ];
 
-// Metas do card "Corpo e mente" (minutos por dia). Leitura veio do seu Notion de hábitos (45 min/dia).
-export const metaLeituraDia = 45;
+// Metas do card "Corpo e mente" (minutos por dia).
+export const metaLeituraDia = 15;
 export const metaInglesDia = 30;
 
 // Treinos (página /treinos). Depois de treinar, acrescente a data (AAAA-MM-DD).

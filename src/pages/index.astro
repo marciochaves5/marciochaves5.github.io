@@ -33,8 +33,6 @@ const quinzena = Array.from({ length: 14 }, (_, i) => dia(hojeIso, i - 13)).map(
 }));
 const maiorDia = Math.max(60, ...quinzena.map((q) => q.leitura + q.ingles));
 const dataLonga = new Date().toLocaleDateString('pt-BR', { timeZone: fuso, weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '');
-const mesAtualIdx = hojeIso.startsWith('2027') ? hojeD.getUTCMonth() : -1;
-const fatMes = mesAtualIdx >= 0 ? faturamento[mesAtualIdx].valor : null;
 const horas = (min: number) => {
   const h = Math.floor(min / 60), m = Math.round(min % 60);
   return h ? (m ? `${h}h ${m}min` : `${h}h`) : `${m} min`;
@@ -117,28 +115,19 @@ const gh = await atividadeGitHub(perfil.github);
       </section>
 
       <div class="titulo"><h2>Projetos</h2></div>
-      <section class="grade">
+      <section class="projetos">
         {startups.map((s) => {
           const Tag = s.url ? 'a' : 'div';
           return (
-            <Tag class="card projeto" href={s.url} target={s.url ? '_blank' : undefined} rel={s.url ? 'noopener' : undefined}>
-              {s.logo ? <img class="logo" src={s.logo} alt="" width="52" height="52" /> : <span class="logo">{s.icone}</span>}
+            <Tag class="projeto" href={s.url} target={s.url ? '_blank' : undefined} rel={s.url ? 'noopener' : undefined}>
+              {s.logo ? <img class="logo" src={s.logo} alt="" width="36" height="36" /> : <span class="logo">{s.icone}</span>}
               <div class="corpo">
                 <div class="cab-proj">
                   <strong>{s.nome}</strong>
                   <span class={`status ${s.ativa ? 'ativo' : ''}`}><span class={s.ativa ? 'pulso' : 'ponto'}></span>{s.selo}</span>
                 </div>
                 <p class="descricao">{s.descricao}</p>
-                {s.ativa ? (
-                  <dl>
-                    <div><dt>Faturamento do mês</dt><dd class={fatMes == null ? 'sem' : ''}>{fatMes == null ? 'sem dado' : brl(fatMes)}</dd></div>
-                    {s.clientes != null && <div><dt>Clientes</dt><dd>{s.clientes}</dd></div>}
-                  </dl>
-                ) : (
-                  <dl>
-                    <div><dt>Faturamento total</dt><dd class={s.faturamentoTotal == null ? 'sem' : ''}>{s.faturamentoTotal == null ? 'sem dado' : brl(s.faturamentoTotal)}</dd></div>
-                  </dl>
-                )}
+                {s.clientes != null && <span class="clientes"><b>{s.clientes}</b> {s.clientes === 1 ? 'cliente' : 'clientes'}</span>}
               </div>
             </Tag>
           );
@@ -256,20 +245,19 @@ const gh = await atividadeGitHub(perfil.github);
   .titulo a:hover { color: var(--texto); }
 
   .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .projeto { display: flex; gap: 16px; align-items: flex-start; color: var(--texto); text-decoration: none; transition: border-color .15s; }
-  a.projeto:hover { border-color: #3A3A40; }
-  .logo { width: 52px; height: 52px; border-radius: 12px; flex: none; object-fit: cover; display: grid; place-items: center; font-size: 26px; background: #26262B; }
-  .corpo { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .projetos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px; margin: 0 -14px; }
+  .projeto { display: flex; gap: 14px; align-items: flex-start; padding: 14px; border-radius: 14px; color: var(--texto); text-decoration: none; transition: background .15s; }
+  .projeto:hover { background: var(--card); }
+  .logo { width: 36px; height: 36px; border-radius: 9px; flex: none; object-fit: cover; display: grid; place-items: center; font-size: 22px; }
+  .corpo { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .cab-proj { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .cab-proj strong { font-size: 18px; }
+  .cab-proj strong { font-size: 17px; }
   .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mudo); }
   .status.ativo { color: var(--verde); }
   .ponto { width: 7px; height: 7px; border-radius: 50%; background: #6B6B72; }
-  .projeto .descricao { margin: 0; color: #C9C9CE; line-height: 1.45; }
-  .projeto dl { margin: 4px 0 0; display: flex; flex-direction: column; gap: 12px; }
-  .projeto dt { font-size: 12px; color: var(--mudo); }
-  .projeto dd { margin: 2px 0 0; font-weight: 700; font-size: 16px; }
-  .projeto dd.sem { font-weight: 400; color: var(--mudo); }
+  .projeto .descricao { margin: 0; color: #A8A8AE; line-height: 1.45; }
+  .clientes { margin-top: 4px; font-size: 13px; color: #A8A8AE; }
+  .clientes b { color: var(--texto); }
   .pulso { width: 7px; height: 7px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 0 0 rgba(74, 222, 128, .6); animation: pulso 2s infinite; }
   @keyframes pulso { 70% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); } 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); } }
 

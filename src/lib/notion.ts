@@ -1,11 +1,10 @@
-// Lê treinos, estudos e faturamento das tabelas do Notion na hora do build.
+// Lê o Diário (treino, inglês, leitura...) e o faturamento do Notion na hora do build.
 // A chave fica no segredo NOTION_TOKEN do GitHub (nunca no código).
 // Sem a chave, ou se o Notion falhar, a página usa os dados de src/data/jornada.ts.
 import { faturamento as fatLocal, treinos as treinosLocal } from '../data/jornada';
 
 const bases = {
-  treinos: '439ff64d9fc48195aec3cd3a578757a4',
-  estudos: '439ff64d9fc48189a127f42319bd03c9',
+  diario: '439ff64d9fc481219347dcb9f8c8c1e5', // Painel de controle > Corpo e mente > Diário
   faturamento: '439ff64d9fc481568807e1bd398356fb',
 };
 
@@ -34,6 +33,9 @@ async function linhas(id: string): Promise<any[] | null> {
   }
 }
 
+let diarioCache: Promise<any[] | null> | undefined;
+const diario = () => (diarioCache ??= linhas(bases.diario));
+
 const data = (p: any) => p?.date?.start?.slice(0, 10) as string | undefined;
 const num = (p: any) => (typeof p?.number === 'number' ? p.number : null);
 
@@ -41,13 +43,15 @@ const niveis: Record<string, number> = { Leve: 1, 'Médio': 2, Forte: 3, Pesado:
 
 /** Treinos no formato 'AAAA-MM-DD:nivel'. */
 export async function treinosNotion(): Promise<string[]> {
-  const rs = await linhas(bases.treinos);
+  const rs = await diario();
   if (!rs) return treinosLocal;
   const porDia = new Map<string, number>();
   for (const r of rs) {
     const d = data(r.properties.Data);
     if (!d) continue;
-    const n = niveis[r.properties.Intensidade?.select?.name] ?? 3;
+    const nome = r.properties.Treino?.select?.name;
+    if (!nome) continue; // vazio = não treinou
+    const n = niveis[nome] ?? 3;
     porDia.set(d, Math.max(n, porDia.get(d) ?? 0));
   }
   return [...porDia].sort().map(([d, n]) => `${d}:${n}`);
@@ -57,7 +61,7 @@ export async function treinosNotion(): Promise<string[]> {
 export type Estudo = { ingles: number; leitura: number };
 export async function estudosNotion(): Promise<Map<string, Estudo>> {
   const dias = new Map<string, Estudo>();
-  const rs = await linhas(bases.estudos);
+  const rs = await diario();
   if (!rs) return dias;
   for (const r of rs) {
     const d = data(r.properties.Data);
