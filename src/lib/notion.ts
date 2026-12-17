@@ -39,22 +39,16 @@ const diario = () => (diarioCache ??= linhas(bases.diario));
 const data = (p: any) => p?.date?.start?.slice(0, 10) as string | undefined;
 const num = (p: any) => (typeof p?.number === 'number' ? p.number : null);
 
-const niveis: Record<string, number> = { Leve: 1, 'Médio': 2, Forte: 3, Pesado: 4 };
-
-/** Treinos no formato 'AAAA-MM-DD:nivel'. */
+/** Treinos no formato 'AAAA-MM-DD' (caixinha "Treino" marcada no Diário). */
 export async function treinosNotion(): Promise<string[]> {
   const rs = await diario();
   if (!rs) return treinosLocal;
-  const porDia = new Map<string, number>();
+  const dias = new Set<string>();
   for (const r of rs) {
     const d = data(r.properties.Data);
-    if (!d) continue;
-    const nome = r.properties.Treino?.select?.name;
-    if (!nome) continue; // vazio = não treinou
-    const n = niveis[nome] ?? 3;
-    porDia.set(d, Math.max(n, porDia.get(d) ?? 0));
+    if (d && r.properties.Treino?.checkbox) dias.add(d);
   }
-  return [...porDia].sort().map(([d, n]) => `${d}:${n}`);
+  return [...dias].sort();
 }
 
 /** Minutos de inglês e de leitura por dia: { 'AAAA-MM-DD': { ingles, leitura } }. */
