@@ -41,23 +41,31 @@ export const startups: {
   ativa: boolean;
   descricao: string;
   url?: string;
+  clientes?: number; // só número real
+  faturamentoTotal?: number; // para projetos encerrados
 }[] = [
   {
     nome: 'Selari',
     logo: '/selari.png',
-    selo: 'no ar',
+    selo: 'No ar',
     ativa: true,
-    descricao: 'Sites para pequenos negócios',
+    descricao: 'Sites e landing pages para pequenos negócios.',
     url: 'https://selari.com.br',
+    clientes: 2,
   },
   {
     nome: 'Focuz',
     logo: '/focuz.jpg',
-    selo: 'encerrada',
+    selo: 'Encerrado',
     ativa: false,
-    descricao: 'Automação que chamava de volta clientes sumidos',
+    descricao: 'Fazia o paciente da nutricionista voltar para o retorno, sem lembrete manual.',
+    faturamentoTotal: 0,
   },
 ];
+
+// Metas do card "Corpo e mente" (minutos por dia). Leitura veio do seu Notion de hábitos (45 min/dia).
+export const metaLeituraDia = 45;
+export const metaInglesDia = 30;
 
 // Treinos (página /treinos). Depois de treinar, acrescente a data (AAAA-MM-DD).
 // Intensidade opcional: '2027-01-05:1' (leve) até ':4' (pesado). Sem número = normal (3).

@@ -1,11 +1,40 @@
 ---
 import Base from '../layouts/Base.astro';
-import { perfil, startups } from '../data/jornada';
+import { perfil, startups, metaTreinosSemana, metaLeituraDia, metaInglesDia } from '../data/jornada';
 import { atividadeGitHub } from '../lib/github';
-import { faturamentoNotion, estudosNotion } from '../lib/notion';
+import { faturamentoNotion, estudosNotion, treinosNotion } from '../lib/notion';
 
 const faturamento = await faturamentoNotion();
-const estudos = await estudosNotion('2027');
+const estudos = await estudosNotion();
+const treinos = new Set((await treinosNotion()).map((t) => t.split(':')[0]));
+
+// ----- Corpo e mente -----
+const fuso = 'America/Sao_Paulo';
+const hojeIso = new Date().toLocaleDateString('en-CA', { timeZone: fuso }); // AAAA-MM-DD
+const dia = (iso: string, mais = 0) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + mais); return d.toISOString().slice(0, 10); };
+const hojeD = new Date(hojeIso + 'T12:00:00Z');
+const domingo = dia(hojeIso, -hojeD.getUTCDay());
+const semana = Array.from({ length: hojeD.getUTCDay() + 1 }, (_, i) => dia(domingo, i));
+const soma = (dias: string[], k: 'ingles' | 'leitura') => dias.reduce((t, d) => t + (estudos.get(d)?.[k] ?? 0), 0);
+const treinosSemana = semana.filter((d) => treinos.has(d)).length;
+const leituraSemana = soma(semana, 'leitura');
+const inglesSemana = soma(semana, 'ingles');
+const aneis = [
+  { rotulo: 'Treinos', centro: `${treinosSemana}/${metaTreinosSemana}`, pct: treinosSemana / metaTreinosSemana, cor: '#8A9BF0' },
+  { rotulo: 'Leitura', centro: `${Math.round((leituraSemana / (metaLeituraDia * 7)) * 100)}%`, pct: leituraSemana / (metaLeituraDia * 7), cor: '#E0A93B' },
+  { rotulo: 'Inglês', centro: `${Math.round((inglesSemana / (metaInglesDia * 7)) * 100)}%`, pct: inglesSemana / (metaInglesDia * 7), cor: '#4BA8F0' },
+];
+const R = 42, C = 2 * Math.PI * R;
+const doAno = [...estudos].filter(([d]) => d.startsWith('2027'));
+const anoIngles = doAno.reduce((t, [, e]) => t + e.ingles, 0);
+const anoLeitura = doAno.reduce((t, [, e]) => t + e.leitura, 0);
+const quinzena = Array.from({ length: 14 }, (_, i) => dia(hojeIso, i - 13)).map((d) => ({
+  d, leitura: estudos.get(d)?.leitura ?? 0, ingles: estudos.get(d)?.ingles ?? 0, treino: treinos.has(d),
+}));
+const maiorDia = Math.max(60, ...quinzena.map((q) => q.leitura + q.ingles));
+const dataLonga = new Date().toLocaleDateString('pt-BR', { timeZone: fuso, weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '');
+const mesAtualIdx = hojeIso.startsWith('2027') ? hojeD.getUTCMonth() : -1;
+const fatMes = mesAtualIdx >= 0 ? faturamento[mesAtualIdx].valor : null;
 const horas = (min: number) => {
   const h = Math.floor(min / 60), m = Math.round(min % 60);
   return h ? (m ? `${h}h ${m}min` : `${h}h`) : `${m} min`;
@@ -41,7 +70,7 @@ const gh = await atividadeGitHub(perfil.github);
       <img class="avatar" src={perfil.foto} alt={`Foto de ${perfil.nome}`} width="84" height="84" />
       <h1>{perfil.nome}</h1>
       <p>{perfil.bio}</p>
-      <p><b>{startups.length}</b> startups, <b>{startups.filter((s) => s.ativa).length}</b> ativa. Tudo solo, sem investidor.</p>
+      <p><b>{startups.length}</b> startups, <b>{startups.filter((s) => s.ativa).length}</b> no ar. Tudo solo, sem investidor.</p>
       <nav class="links">
         {perfil.links.map((l) => <a href={l.url} target="_blank" rel="noopener">{l.nome} ↗</a>)}
       </nav>
@@ -87,29 +116,70 @@ const gh = await atividadeGitHub(perfil.github);
         </div>
       </section>
 
-      <div class="titulo"><h2>Minhas startups</h2><span class="mudo">{startups.length}</span></div>
+      <div class="titulo"><h2>Projetos</h2></div>
       <section class="grade">
         {startups.map((s) => {
           const Tag = s.url ? 'a' : 'div';
           return (
-            <Tag class={`card startup ${s.ativa ? '' : 'encerrada'}`} href={s.url} target={s.url ? '_blank' : undefined} rel={s.url ? 'noopener' : undefined}>
-              <div class="cab">
-                <span class="nome">
-                  {s.logo ? <img src={s.logo} alt="" width="28" height="28" /> : <span class="icone">{s.icone}</span>}
-                  {s.nome}
-                </span>
-                <span class={`selo ${s.ativa ? 'ativa' : ''}`}>{s.ativa && <span class="pulso"></span>}{s.selo}</span>
+            <Tag class="card projeto" href={s.url} target={s.url ? '_blank' : undefined} rel={s.url ? 'noopener' : undefined}>
+              {s.logo ? <img class="logo" src={s.logo} alt="" width="52" height="52" /> : <span class="logo">{s.icone}</span>}
+              <div class="corpo">
+                <div class="cab-proj">
+                  <strong>{s.nome}</strong>
+                  <span class={`status ${s.ativa ? 'ativo' : ''}`}><span class={s.ativa ? 'pulso' : 'ponto'}></span>{s.selo}</span>
+                </div>
+                <p class="descricao">{s.descricao}</p>
+                {s.ativa ? (
+                  <dl>
+                    <div><dt>Faturamento do mês</dt><dd class={fatMes == null ? 'sem' : ''}>{fatMes == null ? 'sem dado' : brl(fatMes)}</dd></div>
+                    {s.clientes != null && <div><dt>Clientes</dt><dd>{s.clientes}</dd></div>}
+                  </dl>
+                ) : (
+                  <dl>
+                    <div><dt>Faturamento total</dt><dd class={s.faturamentoTotal == null ? 'sem' : ''}>{s.faturamentoTotal == null ? 'sem dado' : brl(s.faturamentoTotal)}</dd></div>
+                  </dl>
+                )}
               </div>
-              <p class="descricao">{s.descricao}</p>
             </Tag>
           );
         })}
       </section>
 
-      <div class="titulo"><h2>Estudos</h2><span class="mudo">somado em 2027</span></div>
-      <section class="grade">
-        <div class="card estudo"><span class="mudo">Inglês</span><strong class="grande">{horas(estudos?.ingles ?? 0)}</strong></div>
-        <div class="card estudo"><span class="mudo">Leitura</span><strong class="grande">{horas(estudos?.leitura ?? 0)}</strong></div>
+      <div class="titulo"><h2>Corpo e mente</h2></div>
+      <section class="card saude">
+        <div class="saude-cab">
+          <span>{dataLonga.charAt(0).toUpperCase() + dataLonga.slice(1)}</span>
+          <a href="/treinos/">Ver treinos →</a>
+        </div>
+        <div class="aneis">
+          {aneis.map((a) => (
+            <div class="anel">
+              <svg viewBox="0 0 100 100" width="104" height="104" aria-hidden="true">
+                <circle cx="50" cy="50" r={R} class="trilho" />
+                <circle cx="50" cy="50" r={R} class="arco" stroke={a.cor} opacity={a.pct > 0 ? 1 : 0}
+                  stroke-dasharray={`${C * Math.min(1, Math.max(0.02, a.pct))} ${C}`} transform="rotate(-90 50 50)" />
+              </svg>
+              <strong>{a.centro}</strong>
+              <span>{a.rotulo}</span>
+            </div>
+          ))}
+        </div>
+        <p class="saude-frase">Nesta semana. Em 2027: <b>{horas(anoIngles)}</b> de inglês e <b>{horas(anoLeitura)}</b> de leitura.</p>
+        <div class="quinze">
+          {quinzena.map((q) => (
+            <div class="mini-col" title={`${q.d.split('-').reverse().join('/')}: ${q.leitura} min de leitura, ${q.ingles} min de inglês${q.treino ? ', treinou' : ''}`}>
+              <div class="mini-barra">
+                {q.ingles > 0 && <i class="mi-ing" style={`height:${(q.ingles / maiorDia) * 100}%`}></i>}
+                {q.leitura > 0 && <i class="mi-lei" style={`height:${(q.leitura / maiorDia) * 100}%`}></i>}
+              </div>
+              <span class={`mi-treino ${q.treino ? 'sim' : ''}`}></span>
+            </div>
+          ))}
+        </div>
+        <div class="mini-leg">
+          <span><i class="mi-lei"></i>Leitura</span><span><i class="mi-ing"></i>Inglês</span><span><i class="mi-treino sim"></i>Treinou</span>
+          <span class="mudo">Últimos 14 dias</span>
+        </div>
       </section>
 
       {gh && (
@@ -185,18 +255,46 @@ const gh = await atividadeGitHub(perfil.github);
   .titulo a { font-size: 13px; text-decoration: none; }
   .titulo a:hover { color: var(--texto); }
 
-  .estudo { display: flex; flex-direction: column; gap: 6px; }
   .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .startup { display: flex; flex-direction: column; gap: 10px; color: var(--texto); text-decoration: none; transition: border-color .15s; }
-  a.startup:hover { border-color: var(--luz); }
-  .startup.encerrada { opacity: 0.6; }
-  .nome { font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 10px; }
-  .nome img { border-radius: 7px; background: #0A0F1F; object-fit: cover; }
-  .icone { width: 28px; height: 28px; border-radius: 7px; background: #26262B; display: grid; place-items: center; font-size: 15px; }
-  .selo { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 7px; background: #26262B; color: var(--mudo); white-space: nowrap; }
-  .selo.ativa { color: var(--verde); display: inline-flex; align-items: center; gap: 6px; }
+  .projeto { display: flex; gap: 16px; align-items: flex-start; color: var(--texto); text-decoration: none; transition: border-color .15s; }
+  a.projeto:hover { border-color: #3A3A40; }
+  .logo { width: 52px; height: 52px; border-radius: 12px; flex: none; object-fit: cover; display: grid; place-items: center; font-size: 26px; background: #26262B; }
+  .corpo { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .cab-proj { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .cab-proj strong { font-size: 18px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mudo); }
+  .status.ativo { color: var(--verde); }
+  .ponto { width: 7px; height: 7px; border-radius: 50%; background: #6B6B72; }
+  .projeto .descricao { margin: 0; color: #C9C9CE; line-height: 1.45; }
+  .projeto dl { margin: 4px 0 0; display: flex; flex-direction: column; gap: 12px; }
+  .projeto dt { font-size: 12px; color: var(--mudo); }
+  .projeto dd { margin: 2px 0 0; font-weight: 700; font-size: 16px; }
+  .projeto dd.sem { font-weight: 400; color: var(--mudo); }
   .pulso { width: 7px; height: 7px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 0 0 rgba(74, 222, 128, .6); animation: pulso 2s infinite; }
   @keyframes pulso { 70% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); } 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); } }
+
+  .saude-cab { display: flex; justify-content: space-between; color: #C9C9CE; font-size: 14px; }
+  .saude-cab a { color: #C9C9CE; text-decoration: none; }
+  .saude-cab a:hover { color: var(--texto); }
+  .aneis { display: flex; justify-content: space-around; gap: 12px; margin: 22px 0 18px; flex-wrap: wrap; }
+  .anel { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .anel strong { position: absolute; top: 52px; transform: translateY(-50%); font-size: 24px; font-weight: 700; }
+  .anel span { color: #C9C9CE; font-size: 14px; }
+  .trilho { fill: none; stroke: #2A2A30; stroke-width: 8; }
+  .arco { fill: none; stroke-width: 8; stroke-linecap: round; }
+  .saude-frase { margin: 0 0 18px; color: #C9C9CE; font-size: 14px; }
+  .saude-frase b { color: var(--texto); }
+  .quinze { display: flex; gap: 6px; height: 64px; align-items: stretch; padding-top: 14px; border-top: 1px solid #26262B; }
+  .mini-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .mini-barra { flex: 1; width: 100%; max-width: 22px; display: flex; flex-direction: column-reverse; justify-content: flex-start; background: #1F1F24; border-radius: 3px; overflow: hidden; }
+  .mi-lei { display: block; background: #E0A93B; }
+  .mi-ing { display: block; background: #4BA8F0; }
+  .mi-treino { width: 6px; height: 6px; border-radius: 50%; background: #2A2A30; display: inline-block; }
+  .mi-treino.sim { background: #8A9BF0; }
+  .mini-leg { display: flex; gap: 14px; margin-top: 10px; font-size: 12px; color: #C9C9CE; flex-wrap: wrap; }
+  .mini-leg span { display: inline-flex; align-items: center; gap: 6px; }
+  .mini-leg i.mi-lei, .mini-leg i.mi-ing { width: 9px; height: 9px; border-radius: 2px; }
+  .mini-leg .mudo { margin-left: auto; }
   @media (prefers-reduced-motion: reduce) { .pulso { animation: none; } }
   .descricao { margin: 0; color: #C9C9CE; }
 

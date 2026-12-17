@@ -53,17 +53,21 @@ export async function treinosNotion(): Promise<string[]> {
   return [...porDia].sort().map(([d, n]) => `${d}:${n}`);
 }
 
-/** Minutos de inglês e de leitura somados no ano. */
-export async function estudosNotion(ano: string): Promise<{ ingles: number; leitura: number } | null> {
+/** Minutos de inglês e de leitura por dia: { 'AAAA-MM-DD': { ingles, leitura } }. */
+export type Estudo = { ingles: number; leitura: number };
+export async function estudosNotion(): Promise<Map<string, Estudo>> {
+  const dias = new Map<string, Estudo>();
   const rs = await linhas(bases.estudos);
-  if (!rs) return null;
-  let ingles = 0, leitura = 0;
+  if (!rs) return dias;
   for (const r of rs) {
-    if (!data(r.properties.Data)?.startsWith(ano)) continue;
-    ingles += num(r.properties['Inglês (min)']) ?? 0;
-    leitura += num(r.properties['Leitura (min)']) ?? 0;
+    const d = data(r.properties.Data);
+    if (!d) continue;
+    const e = dias.get(d) ?? { ingles: 0, leitura: 0 };
+    e.ingles += num(r.properties['Inglês (min)']) ?? 0;
+    e.leitura += num(r.properties['Leitura (min)']) ?? 0;
+    dias.set(d, e);
   }
-  return { ingles, leitura };
+  return dias;
 }
 
 /** Faturamento e investimento por mês (Jan a Dez). */
