@@ -6,7 +6,7 @@ import { treinosNotion } from '../lib/notion';
 const treinos = await treinosNotion();
 
 // 'AAAA-MM-DD' = treino normal (nível 3). 'AAAA-MM-DD:1' a ':4' = leve a pesado.
-const nivelDo = new Map(treinos.map((t) => { const [d, n] = t.split(':'); return [d, n ? Number(n) : 3]; }));
+const nivelDo = new Map(treinos.map((t) => [t.split(':')[0], 4]));
 const datas = [...nivelDo.keys()];
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const hoje = new Date();
@@ -97,9 +97,8 @@ const R = 52, C = 2 * Math.PI * R;
         ))}
       </div>
       <div class="escala">
-        <span>Descanso</span>
-        {[0, 1, 2, 3, 4].map((n) => <span class={`q n${n}`}></span>)}
-        <span>Pesado</span>
+        <span class="q n0"></span><span>Sem treino</span>
+        <span class="q n4"></span><span>Treinou</span>
       </div>
     </section>
   </main>
