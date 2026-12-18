@@ -173,73 +173,71 @@ const dataCurta = (iso: string) => `${Number(iso.slice(8, 10))} de ${mesesCurtos
         </div>
       </section>
 
-    </main>
-    <div class="largo">
-        {gh && (
-          <>
-            <div class="titulo gh-titulo">
-              <h2>GitHub</h2>
-              <a class="mudo" href={`https://github.com/${perfil.github}`} target="_blank" rel="noopener">
-                <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-                {perfil.github} ↗
-              </a>
+      {gh && (
+        <>
+          <div class="titulo gh-titulo">
+            <h2>GitHub</h2>
+            <a class="mudo" href={`https://github.com/${perfil.github}`} target="_blank" rel="noopener">
+              <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+              {perfil.github} ↗
+            </a>
+          </div>
+          <section class="card gh-card">
+            <p class="gh-total"><b>{gh.total.toLocaleString('pt-BR')}</b> contribuições no último ano</p>
+            <div class="gh-grade" style={`--semanas:${gh.semanas.length}`}>
+              {gh.semanas.map((sem, i) => {
+                const primeiro = sem[0];
+                const mes = Number(primeiro.data.slice(5, 7)) - 1;
+                const anterior = i > 0 ? Number(gh.semanas[i - 1][0].data.slice(5, 7)) - 1 : -1;
+                // não escreve o mês se o próximo começa logo em seguida (evita "Dez Jan" grudados)
+                const proximoLogo = [1, 2, 3].some((k) => gh.semanas[i + k] && Number(gh.semanas[i + k][0].data.slice(5, 7)) - 1 !== mes);
+                return mes !== anterior && !proximoLogo && i < gh.semanas.length - 2
+                  ? <span class="gh-mes" style={`grid-column:${i + 2} / span 3`}>{mesesCurtos[mes]}</span>
+                  : null;
+              })}
+              <span class="gh-sem" style="grid-row:3">Seg</span>
+              <span class="gh-sem" style="grid-row:5">Qua</span>
+              <span class="gh-sem" style="grid-row:7">Sex</span>
+              {gh.semanas.map((sem, i) => sem.map((d) => (
+                <span class={`gh-dia g${d.nivel}`}
+                  style={`grid-column:${i + 2};grid-row:${new Date(d.data + 'T12:00:00Z').getUTCDay() + 2}`}
+                  data-dica={`${d.total === 0 ? 'Nenhuma contribuição' : d.total === 1 ? '1 contribuição' : `${d.total} contribuições`} em ${dataCurta(d.data)}`}></span>
+              )))}
             </div>
-            <section class="card gh-card">
-              <p class="gh-total"><b>{gh.total.toLocaleString('pt-BR')}</b> contribuições no último ano</p>
-              <div class="gh-grade" style={`--semanas:${gh.semanas.length}`}>
-                {gh.semanas.map((sem, i) => {
-                  const primeiro = sem[0];
-                  const mes = Number(primeiro.data.slice(5, 7)) - 1;
-                  const anterior = i > 0 ? Number(gh.semanas[i - 1][0].data.slice(5, 7)) - 1 : -1;
-                  // não escreve o mês se o próximo começa logo em seguida (evita "Dez Jan" grudados)
-                  const proximoLogo = [1, 2, 3].some((k) => gh.semanas[i + k] && Number(gh.semanas[i + k][0].data.slice(5, 7)) - 1 !== mes);
-                  return mes !== anterior && !proximoLogo && i < gh.semanas.length - 2
-                    ? <span class="gh-mes" style={`grid-column:${i + 2} / span 3`}>{mesesCurtos[mes]}</span>
-                    : null;
-                })}
-                <span class="gh-sem" style="grid-row:3">Seg</span>
-                <span class="gh-sem" style="grid-row:5">Qua</span>
-                <span class="gh-sem" style="grid-row:7">Sex</span>
-                {gh.semanas.map((sem, i) => sem.map((d) => (
-                  <span class={`gh-dia g${d.nivel}`}
-                    style={`grid-column:${i + 2};grid-row:${new Date(d.data + 'T12:00:00Z').getUTCDay() + 2}`}
-                    data-dica={`${d.total === 0 ? 'Nenhuma contribuição' : d.total === 1 ? '1 contribuição' : `${d.total} contribuições`} em ${dataCurta(d.data)}`}></span>
-                )))}
-              </div>
-              <div class="gh-leg">
-                <span>Menos</span>
-                {[0, 1, 2, 3, 4].map((n) => <span class={`gh-dia g${n}`}></span>)}
-                <span>Mais</span>
-              </div>
-            </section>
-            <div class="gh-dica" id="gh-dica" hidden></div>
-            <script>
-              const dica = document.getElementById('gh-dica')!;
-              const grade = document.querySelector('.gh-grade')!;
-              grade.addEventListener('pointerover', (e) => {
-                const alvo = (e.target as HTMLElement).closest('[data-dica]') as HTMLElement | null;
-                if (!alvo) return;
-                dica.textContent = alvo.dataset.dica!;
-                dica.hidden = false;
-                const r = alvo.getBoundingClientRect();
-                const w = dica.offsetWidth;
-                const x = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
-                dica.style.left = x + 'px';
-                dica.style.top = (r.top - dica.offsetHeight - 8) + 'px';
-              });
-              grade.addEventListener('pointerleave', () => { dica.hidden = true; });
-              addEventListener('scroll', () => { dica.hidden = true; }, { passive: true });
-            </script>
-          </>
-        )}
+            <div class="gh-leg">
+              <span>Menos</span>
+              {[0, 1, 2, 3, 4].map((n) => <span class={`gh-dia g${n}`}></span>)}
+              <span>Mais</span>
+            </div>
+          </section>
+          <div class="gh-dica" id="gh-dica" hidden></div>
+          <script>
+            const dica = document.getElementById('gh-dica')!;
+            const grade = document.querySelector('.gh-grade')!;
+            grade.addEventListener('pointerover', (e) => {
+              const alvo = (e.target as HTMLElement).closest('[data-dica]') as HTMLElement | null;
+              if (!alvo) return;
+              dica.textContent = alvo.dataset.dica!;
+              dica.hidden = false;
+              const r = alvo.getBoundingClientRect();
+              const w = dica.offsetWidth;
+              const x = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+              dica.style.left = x + 'px';
+              dica.style.top = (r.top - dica.offsetHeight - 8) + 'px';
+            });
+            grade.addEventListener('pointerleave', () => { dica.hidden = true; });
+            addEventListener('scroll', () => { dica.hidden = true; }, { passive: true });
+          </script>
+        </>
+      )}
 
-        <footer class="mudo">Atualizado em {atualizadoEm}</footer>
-    </div>
+      <footer class="mudo">Atualizado em {atualizadoEm}</footer>
+    </main>
   </div>
 </Base>
 
 <style>
-  .pagina { max-width: 1120px; margin: 0 auto; padding: 24px 24px 40px; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 48px; }
+  .pagina { max-width: 1440px; margin: 0 auto; padding: 24px 32px 40px; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 72px; }
   main { min-width: 0; }
   .lado { position: sticky; top: 24px; align-self: start; }
   .lado p { color: #C9C9CE; margin: 12px 0; }
@@ -341,13 +339,11 @@ const dataCurta = (iso: string) => `${Number(iso.slice(8, 10))} de ${mesesCurtos
   }
 
   /* quadro do GitHub (estilo marclou.com) */
-  .largo { grid-column: 1 / -1; min-width: 0; margin-top: -12px; }
-  .largo > .titulo:first-child { margin-top: 0; }
   .gh-titulo a { display: inline-flex; align-items: center; gap: 6px; }
   .gh-card { padding: 24px 26px 20px; border-radius: 20px; }
   .gh-total { margin: 0 0 18px; color: #C9C9CE; font-size: 16px; }
   .gh-total b { font-weight: 700; }
-  .gh-grade { display: grid; grid-template-columns: 34px repeat(var(--semanas), minmax(0, 1fr)); grid-template-rows: auto repeat(7, auto); gap: 4px; }
+  .gh-grade { display: grid; grid-template-columns: 34px repeat(var(--semanas), minmax(0, 1fr)); grid-template-rows: auto repeat(7, auto); gap: 3px; }
   .gh-mes { grid-row: 1; font-size: 12px; color: var(--mudo); padding-bottom: 4px; white-space: nowrap; }
   .gh-sem { grid-column: 1; font-size: 12px; color: var(--mudo); align-self: center; line-height: 1; }
   .gh-dia { aspect-ratio: 1; border-radius: 3px; background: #26262A; display: block; }
