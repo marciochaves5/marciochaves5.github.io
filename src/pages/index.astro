@@ -20,7 +20,7 @@ const treinosSemana = semana.filter((d) => treinos.has(d)).length;
 const leituraSemana = soma(semana, 'leitura');
 const inglesSemana = soma(semana, 'ingles');
 const aneis = [
-  { rotulo: 'Treinos', centro: `${treinosSemana}/${metaTreinosSemana}`, pct: treinosSemana / metaTreinosSemana, cor: '#8A9BF0' },
+  { rotulo: 'Treinos', centro: `${treinosSemana}/${metaTreinosSemana}`, pct: treinosSemana / metaTreinosSemana, cor: '#4ADE80' },
   { rotulo: 'Leitura', centro: `${Math.round((leituraSemana / (metaLeituraDia * 7)) * 100)}%`, pct: leituraSemana / (metaLeituraDia * 7), cor: '#E0A93B' },
   { rotulo: 'Inglês', centro: `${Math.round((inglesSemana / (metaInglesDia * 7)) * 100)}%`, pct: inglesSemana / (metaInglesDia * 7), cor: '#4BA8F0' },
 ];
@@ -278,7 +278,7 @@ const gh = await atividadeGitHub(perfil.github);
   .mi-lei { display: block; background: #E0A93B; }
   .mi-ing { display: block; background: #4BA8F0; }
   .mi-treino { width: 6px; height: 6px; border-radius: 50%; background: #2A2A30; display: inline-block; }
-  .mi-treino.sim { background: #8A9BF0; }
+  .mi-treino.sim { background: #4ADE80; }
   .mini-leg { display: flex; gap: 14px; margin-top: 10px; font-size: 12px; color: #C9C9CE; flex-wrap: wrap; }
   .mini-leg span { display: inline-flex; align-items: center; gap: 6px; }
   .mini-leg i.mi-lei, .mini-leg i.mi-ing { width: 9px; height: 9px; border-radius: 2px; }

@@ -1,0 +1,95 @@
+---
+// Faixa de aurora animada no fundo (WebGL, sem biblioteca).
+// Segue o mouse de leve, pulsa no clique e aparece aos poucos ao abrir a página.
+---
+<canvas id="aurora" aria-hidden="true"></canvas>
+
+<style>
+  #aurora { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; display: block; }
+</style>
+
+<script>
+  const canvas = document.getElementById('aurora') as HTMLCanvasElement;
+  const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+
+  const frag = `
+    precision mediump float;
+    uniform vec2 r; uniform float t; uniform vec2 m; uniform float mAtivo; uniform float pulso; uniform float intro;
+
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float ruido(vec2 p) {
+      vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+    }
+    float fbm(vec2 p) { float s = 0.0, a = 0.6; for (int k = 0; k < 4; k++) { s += a * ruido(p); p *= 2.0; a *= 0.35; } return s; }
+
+    void main() {
+      vec2 uv = gl_FragCoord.xy / r;
+      float x = uv.x * (r.x / r.y) * 1.5;
+      float n = fbm(vec2(x * 0.9 + t * 0.09, t * 0.06)) - 0.5;
+      float centro = 0.74 + n * 0.2;
+      float puxa = exp(-pow((uv.x - m.x) * 3.0, 2.0)) * 0.25 * mAtivo;
+      centro = mix(centro, m.y, puxa);
+      float d = uv.y - centro;
+      float faixa = exp(-d * d / 0.006) * 0.6 + exp(-d * d / 0.05) * 0.4;
+      vec3 cor = vec3(0.86, 0.88, 0.92); // um tom só, quase branco
+      float a = faixa * (0.13 + pulso * 0.08) * intro;
+      vec3 fundo = vec3(0.055, 0.055, 0.063);
+      gl_FragColor = vec4(fundo + cor * a, 1.0);
+    }`;
+  const vert = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
+
+  function compila(tipo: number, src: string) {
+    const s = gl!.createShader(tipo)!; gl!.shaderSource(s, src); gl!.compileShader(s);
+    return gl!.getShaderParameter(s, gl!.COMPILE_STATUS) ? s : null;
+  }
+
+  const vs = gl && compila(gl.VERTEX_SHADER, vert);
+  const fs = gl && compila(gl.FRAGMENT_SHADER, frag);
+  if (gl && vs && fs) {
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog); gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const u = (n: string) => gl.getUniformLocation(prog, n);
+    const uR = u('r'), uT = u('t'), uM = u('m'), uMA = u('mAtivo'), uP = u('pulso'), uI = u('intro');
+
+    const escala = 0.5; // desenha em meia resolução: fica leve e o borrado ajuda
+    const ajusta = () => {
+      canvas.width = Math.max(1, Math.round(innerWidth * escala));
+      canvas.height = Math.max(1, Math.round(innerHeight * escala));
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    };
+    ajusta(); addEventListener('resize', ajusta);
+
+    const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let mx = 0.5, my = 0.74, alvoX = 0.5, alvoY = 0.74, ativo = 0, alvoAtivo = 0, pulso = 0;
+    addEventListener('pointermove', (e) => { alvoX = e.clientX / innerWidth; alvoY = 1 - e.clientY / innerHeight; alvoAtivo = 1; });
+    document.addEventListener('pointerleave', () => { alvoAtivo = 0; });
+    addEventListener('pointerdown', () => { pulso = 1; });
+
+    const inicio = performance.now();
+    let rodando = true;
+    const quadro = (agora: number) => {
+      const seg = (agora - inicio) / 1000;
+      mx += (alvoX - mx) * 0.05; my += (alvoY - my) * 0.05; ativo += (alvoAtivo - ativo) * 0.03;
+      pulso *= 0.94;
+      gl.uniform2f(uR, canvas.width, canvas.height);
+      gl.uniform1f(uT, parado ? 12 : seg * 0.6);
+      gl.uniform2f(uM, mx, my); gl.uniform1f(uMA, ativo); gl.uniform1f(uP, pulso);
+      gl.uniform1f(uI, parado ? 1 : Math.min(1, seg / 1.6));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (rodando && !parado) requestAnimationFrame(quadro);
+    };
+    requestAnimationFrame(quadro);
+    document.addEventListener('visibilitychange', () => {
+      const volta = !document.hidden && !rodando;
+      rodando = !document.hidden;
+      if (volta) requestAnimationFrame(quadro);
+    });
+  } else {
+    canvas.style.background = 'radial-gradient(60% 18% at 50% 26%, rgba(220,224,235,.06), transparent 70%)';
+  }
+</script>

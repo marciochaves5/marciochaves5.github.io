@@ -1,4 +1,5 @@
 ---
+import Aurora from '../components/Aurora.astro';
 import { perfil } from '../data/jornada';
 const { titulo, descricao, aba } = Astro.props;
 ---
@@ -16,6 +17,7 @@ const { titulo, descricao, aba } = Astro.props;
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
 <body>
+  <Aurora />
   <header class="topo">
     <a href="/" class="marca"><img class="mini" src={perfil.foto} alt="" width="30" height="30" />{perfil.nome}</a>
     <nav>
@@ -38,7 +40,8 @@ const { titulo, descricao, aba } = Astro.props;
     --verde: #4ADE80;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.55 Inter, system-ui, sans-serif; }
+  html { background: var(--fundo); }
+  body { margin: 0; background: transparent; color: var(--texto); font: 15px/1.55 Inter, system-ui, sans-serif; }
   h1, h2 { margin: 0; letter-spacing: -0.02em; }
   b { color: #fff; }
   .mudo { color: var(--mudo); }
@@ -57,12 +60,12 @@ const { titulo, descricao, aba } = Astro.props;
   .topo nav a.ativo, .topo nav a:hover { color: var(--texto); }
 
   /* quadro de quadradinhos (GitHub e treinos) */
-  .quadro { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 4px; }
+  .quadro { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; scrollbar-color: #3A3A40 transparent; }
   .semana { display: flex; flex-direction: column; gap: 3px; }
   .dia { width: 10px; height: 10px; border-radius: 3px; background: #26262B; }
   .dia.vazio { background: transparent; }
-  .dia.n1 { background: #6B5E1E; }
-  .dia.n2 { background: #A38F2A; }
-  .dia.n3 { background: #D6BD3F; }
-  .dia.n4 { background: var(--luz); }
+  .dia.n1 { background: #55555C; }
+  .dia.n2 { background: #8A8A92; }
+  .dia.n3 { background: #C4C4CA; }
+  .dia.n4 { background: #FFFFFF; }
 </style>
