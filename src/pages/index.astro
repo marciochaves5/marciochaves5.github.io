@@ -195,6 +195,7 @@ const dataCurta = (iso: string) => `${Number(iso.slice(8, 10))} de ${mesesCurtos
                   ? <span class="gh-mes" style={`grid-column:${i + 2} / span 3`}>{mesesCurtos[mes]}</span>
                   : null;
               })}
+              {[2, 4, 6, 8].map((r) => <span class="gh-sem" style={`grid-row:${r}`}></span>)}
               <span class="gh-sem" style="grid-row:3">Seg</span>
               <span class="gh-sem" style="grid-row:5">Qua</span>
               <span class="gh-sem" style="grid-row:7">Sex</span>
@@ -214,6 +215,17 @@ const dataCurta = (iso: string) => `${Number(iso.slice(8, 10))} de ${mesesCurtos
           <script>
             const dica = document.getElementById('gh-dica')!;
             const grade = document.querySelector('.gh-grade')!;
+            // no celular: largura com só quadrados inteiros, começando pelo mais recente
+            const ajustar = () => {
+              const g = grade as HTMLElement;
+              g.style.width = '';
+              if (g.scrollWidth <= g.clientWidth) return;
+              const cabe = Math.floor((g.clientWidth - 33 + 3) / 15);
+              g.style.width = (33 + cabe * 15 - 3) + 'px';
+              g.scrollLeft = g.scrollWidth;
+            };
+            ajustar();
+            addEventListener('resize', ajustar);
             grade.addEventListener('pointerover', (e) => {
               const alvo = (e.target as HTMLElement).closest('[data-dica]') as HTMLElement | null;
               if (!alvo) return;
@@ -358,5 +370,11 @@ const dataCurta = (iso: string) => `${Number(iso.slice(8, 10))} de ${mesesCurtos
   .gh-leg span:first-child { margin-right: 4px; }
   .gh-leg span:last-child { margin-left: 4px; }
   .gh-dica { position: fixed; z-index: 10; pointer-events: none; background: #F2F2F2; color: #111; font-size: 12px; font-weight: 500; padding: 5px 9px; border-radius: 7px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
-  @media (max-width: 700px) { .gh-grade { gap: 2px; grid-template-columns: 26px repeat(var(--semanas), minmax(0, 1fr)); } .gh-mes, .gh-sem { font-size: 10px; } }
+  @media (max-width: 700px) {
+    .gh-card { padding: 20px 16px 16px; }
+    .gh-grade { grid-template-columns: 30px repeat(var(--semanas), 12px); gap: 3px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .gh-grade::-webkit-scrollbar { display: none; }
+    .gh-sem { position: sticky; left: 0; z-index: 1; background: var(--card); box-shadow: 0 0 0 3px var(--card); height: 100%; display: flex; align-items: center; }
+    .gh-mes, .gh-sem { font-size: 11px; }
+  }
 </style>
