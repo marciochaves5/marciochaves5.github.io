@@ -61,6 +61,8 @@ const agora = new Date();
 const mesAtual = agora.getFullYear() === 2027 ? agora.getMonth() : -1;
 
 const gh = await atividadeGitHub(perfil.github);
+const mesesCurtos = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const dataCurta = (iso: string) => `${Number(iso.slice(8, 10))} de ${mesesCurtos[Number(iso.slice(5, 7)) - 1].toLowerCase()}. de ${iso.slice(0, 4)}`;
 ---
 <Base titulo={perfil.nome} descricao={perfil.bio} aba="inicio">
   <div class="pagina">
@@ -173,20 +175,59 @@ const gh = await atividadeGitHub(perfil.github);
 
       {gh && (
         <>
-          <div class="titulo">
+          <div class="titulo gh-titulo">
             <h2>GitHub</h2>
-            <a class="mudo" href={`https://github.com/${perfil.github}`} target="_blank" rel="noopener">{gh.total} contribuições no último ano · {perfil.github} ↗</a>
+            <a class="mudo" href={`https://github.com/${perfil.github}`} target="_blank" rel="noopener">
+              <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+              {perfil.github} ↗
+            </a>
           </div>
-          <section class="card">
-            <div class="quadro">
-              {gh.semanas.map((sem, i) => (
-                <div class="semana">
-                  {i === 0 && Array.from({ length: 7 - sem.length }).map(() => <span class="dia vazio"></span>)}
-                  {sem.map((d) => <span class={`dia n${d.nivel}`} title={`${d.total} em ${d.data.split('-').reverse().join('/')}`}></span>)}
-                </div>
-              ))}
+          <section class="card gh-card">
+            <p class="gh-total"><b>{gh.total.toLocaleString('pt-BR')}</b> contribuições no último ano</p>
+            <div class="gh-grade" style={`--semanas:${gh.semanas.length}`}>
+              {gh.semanas.map((sem, i) => {
+                const primeiro = sem[0];
+                const mes = Number(primeiro.data.slice(5, 7)) - 1;
+                const anterior = i > 0 ? Number(gh.semanas[i - 1][0].data.slice(5, 7)) - 1 : -1;
+                // não escreve o mês se o próximo começa logo em seguida (evita "Dez Jan" grudados)
+                const proximoLogo = [1, 2, 3].some((k) => gh.semanas[i + k] && Number(gh.semanas[i + k][0].data.slice(5, 7)) - 1 !== mes);
+                return mes !== anterior && !proximoLogo && i < gh.semanas.length - 2
+                  ? <span class="gh-mes" style={`grid-column:${i + 2} / span 3`}>{mesesCurtos[mes]}</span>
+                  : null;
+              })}
+              <span class="gh-sem" style="grid-row:3">Seg</span>
+              <span class="gh-sem" style="grid-row:5">Qua</span>
+              <span class="gh-sem" style="grid-row:7">Sex</span>
+              {gh.semanas.map((sem, i) => sem.map((d) => (
+                <span class={`gh-dia g${d.nivel}`}
+                  style={`grid-column:${i + 2};grid-row:${new Date(d.data + 'T12:00:00Z').getUTCDay() + 2}`}
+                  data-dica={`${d.total === 0 ? 'Nenhuma contribuição' : d.total === 1 ? '1 contribuição' : `${d.total} contribuições`} em ${dataCurta(d.data)}`}></span>
+              )))}
+            </div>
+            <div class="gh-leg">
+              <span>Menos</span>
+              {[0, 1, 2, 3, 4].map((n) => <span class={`gh-dia g${n}`}></span>)}
+              <span>Mais</span>
             </div>
           </section>
+          <div class="gh-dica" id="gh-dica" hidden></div>
+          <script>
+            const dica = document.getElementById('gh-dica')!;
+            const grade = document.querySelector('.gh-grade')!;
+            grade.addEventListener('pointerover', (e) => {
+              const alvo = (e.target as HTMLElement).closest('[data-dica]') as HTMLElement | null;
+              if (!alvo) return;
+              dica.textContent = alvo.dataset.dica!;
+              dica.hidden = false;
+              const r = alvo.getBoundingClientRect();
+              const w = dica.offsetWidth;
+              const x = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+              dica.style.left = x + 'px';
+              dica.style.top = (r.top - dica.offsetHeight - 8) + 'px';
+            });
+            grade.addEventListener('pointerleave', () => { dica.hidden = true; });
+            addEventListener('scroll', () => { dica.hidden = true; }, { passive: true });
+          </script>
         </>
       )}
 
@@ -296,4 +337,26 @@ const gh = await atividadeGitHub(perfil.github);
     .meses { gap: 4px; margin-left: 44px; }
     .meses span { font-size: 10px; }
   }
+
+  /* quadro do GitHub (estilo marclou.com) */
+  .gh-titulo a { display: inline-flex; align-items: center; gap: 6px; }
+  .gh-card { padding: 24px 26px 20px; border-radius: 20px; }
+  .gh-total { margin: 0 0 18px; color: #C9C9CE; font-size: 16px; }
+  .gh-total b { font-weight: 700; }
+  .gh-grade { display: grid; grid-template-columns: 34px repeat(var(--semanas), minmax(0, 1fr)); grid-template-rows: auto repeat(7, auto); gap: 4px; }
+  .gh-mes { grid-row: 1; font-size: 12px; color: var(--mudo); padding-bottom: 4px; white-space: nowrap; }
+  .gh-sem { grid-column: 1; font-size: 12px; color: var(--mudo); align-self: center; line-height: 1; }
+  .gh-dia { aspect-ratio: 1; border-radius: 3px; background: #26262A; display: block; }
+  .gh-grade .gh-dia:hover { outline: 1px solid #fff; outline-offset: 1px; }
+  .g0 { background: #26262A; }
+  .g1 { background: #48484D; }
+  .g2 { background: #737379; }
+  .g3 { background: #ABABB1; }
+  .g4 { background: #FFFFFF; }
+  .gh-leg { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 16px; font-size: 13px; color: #C9C9CE; }
+  .gh-leg .gh-dia { width: 12px; }
+  .gh-leg span:first-child { margin-right: 4px; }
+  .gh-leg span:last-child { margin-left: 4px; }
+  .gh-dica { position: fixed; z-index: 10; pointer-events: none; background: #F2F2F2; color: #111; font-size: 12px; font-weight: 500; padding: 5px 9px; border-radius: 7px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+  @media (max-width: 700px) { .gh-grade { gap: 2px; grid-template-columns: 26px repeat(var(--semanas), minmax(0, 1fr)); } .gh-mes, .gh-sem { font-size: 10px; } }
 </style>
